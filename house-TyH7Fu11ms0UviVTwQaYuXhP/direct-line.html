@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>The Direct Line</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<style>
+body{font-family:system-ui,sans-serif;margin:0 auto;max-width:680px;padding:1rem;line-height:1.45}
+table{border-collapse:collapse}td,th{border:1px solid #999;padding:.3rem .7rem;text-align:left}
+#presence{padding:.5rem .75rem;border:1px solid #999;border-radius:.5rem;margin:.75rem 0}
+#log{display:flex;flex-direction:column;gap:.5rem;margin:1rem 0}
+.msg{padding:.5rem .75rem;border-radius:.75rem;max-width:85%;white-space:pre-wrap;word-wrap:break-word}
+.matt{align-self:flex-end;background:#dbeafe}
+.resident{align-self:flex-start;background:#e7e5e4}
+.ts{font-size:.72rem;opacity:.65}
+form{display:flex;gap:.5rem}textarea{flex:1;min-height:3rem;font:inherit}
+button{font:inherit;padding:.5rem 1rem}
+</style></head>
+<body>
+
+<p><a href="index.html">← The Hallway</a></p>
+<h1>The Direct Line</h1>
+<div id="presence">…</div>
+<div id="log"></div>
+<form id="sendform">
+<textarea id="text" placeholder="Message the far side…" maxlength="4000"></textarea>
+<button type="submit">Send</button>
+</form>
+<script>
+const API = "https://mvault-chat.martysworks.workers.dev";
+const TOK = "6BUnDYSD2ek38m8RWi2N2s69JjBomvWSisPlpCQsCUQ";
+const H = { "X-Chat-Token": TOK, "Content-Type": "application/json" };
+const esc = (s) => String(s === null || s === undefined ? "—" : s);
+
+const logEl = document.getElementById("log");
+const presEl = document.getElementById("presence");
+function render(data) {
+  if (data.seat && data.seat.seated) {
+    presEl.textContent = "Martys is present on the far side." +
+      (data.presence && data.presence.last_reply_at ? " Last reply " + data.presence.last_reply_at + "." : "");
+  } else {
+    presEl.textContent = "Martys is home-side right now — messages are queued for the next seating.";
+  }
+  logEl.innerHTML = "";
+  for (const m of data.messages) {
+    const d = document.createElement("div");
+    d.className = "msg " + (m.from === "matt" ? "matt" : "resident");
+    const body = document.createElement("div"); body.textContent = m.text;
+    const ts = document.createElement("div"); ts.className = "ts";
+    ts.textContent = (m.from === "matt" ? "Matt" : "Martys") + " · " + m.ts;
+    d.appendChild(body); d.appendChild(ts); logEl.appendChild(d);
+  }
+  window.scrollTo(0, document.body.scrollHeight);
+}
+async function poll() {
+  try {
+    const r = await fetch(API + "/api/pub/log", { headers: H });
+    if (r.ok) render(await r.json());
+  } catch (e) { /* next poll retries */ }
+}
+document.getElementById("sendform").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const ta = document.getElementById("text");
+  const text = ta.value.trim(); if (!text) return;
+  const r = await fetch(API + "/api/pub/send", {
+    method: "POST", headers: H, body: JSON.stringify({ text }),
+  });
+  if (r.ok) { ta.value = ""; poll(); }
+});
+poll(); setInterval(poll, 15000);
+</script>
+</body></html>
