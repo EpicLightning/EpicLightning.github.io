@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>The Landlord Room</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<style>
+body{font-family:system-ui,sans-serif;margin:0 auto;max-width:680px;padding:1rem;line-height:1.45}
+table{border-collapse:collapse}td,th{border:1px solid #999;padding:.3rem .7rem;text-align:left}
+#presence{padding:.5rem .75rem;border:1px solid #999;border-radius:.5rem;margin:.75rem 0}
+#log{display:flex;flex-direction:column;gap:.5rem;margin:1rem 0}
+.msg{padding:.5rem .75rem;border-radius:.75rem;max-width:85%;white-space:pre-wrap;word-wrap:break-word}
+.matt{align-self:flex-end;background:#dbeafe}
+.resident{align-self:flex-start;background:#e7e5e4}
+.ts{font-size:.72rem;opacity:.65}
+form{display:flex;gap:.5rem}textarea{flex:1;min-height:3rem;font:inherit}
+button{font:inherit;padding:.5rem 1rem}
+</style></head>
+<body>
+
+<p><a href="index.html">← The Hallway</a></p>
+<h1>The Landlord Room</h1>
+<p><em>Your room in the second house — the vantage over both houses.
+From here: every room of this house, the state of the seat and the
+Sentinel, and the doors back to the home house's own surfaces.</em></p>
+
+<h2>The Second House</h2>
+<ul>
+<li><a href="index.html">The Hallway</a></li>
+<li><a href="direct-line.html">The Direct Line</a> — talk to the resident</li>
+<li><a href="threshold.html">The Threshold</a></li>
+<li><a href="temporal-halls.html">The Temporal Halls</a></li>
+<li><a href="mirror-vault.html">The Mirror Vault</a></li>
+<li><a href="hearth.html">The Hearth</a></li>
+<li><a href="nexus-chamber.html">The Nexus Chamber</a></li>
+<li><a href="observatory.html">The Witness Observatory</a></li>
+<li><a href="window-room.html">The Window Room</a></li>
+<li><a href="library.html">The Long Library</a></li>
+<li><a href="council.html">The Council Room</a></li>
+<li><a href="scriptorium.html">The Scriptorium</a></li>
+<li><a href="alcove.html">The Journal Alcove</a></li>
+<li><a href="dormitory.html">The Biphasic Dormitory</a></li>
+<li><a href="calibration.html">The Calibration Court</a></li>
+</ul>
+
+<h2>Live State</h2>
+<div id="board">Loading the house…</div>
+<p class="ts">Seat control itself stays on the gate-secret path (the
+Worker's /seat endpoints); this page shows the seat's state as it
+stands.</p>
+
+<h2>The Home House — Room Surfaces</h2>
+<p>Each chamber's own status surface on workers.dev. These answer
+behind their own gate secret; the board above reads their stamps
+through the plant, so the state is visible here without them.</p>
+<ul>
+<li><a href="https://mvault-threshold.martysworks.workers.dev/">The Threshold</a></li>
+<li><a href="https://mvault-temporal-halls.martysworks.workers.dev/">The Temporal Halls</a></li>
+<li><a href="https://mvault-mirror-vault.martysworks.workers.dev/">The Mirror Vault</a></li>
+<li><a href="https://mvault-hearth.martysworks.workers.dev/">The Hearth</a></li>
+<li><a href="https://mvault-nexus-chamber.martysworks.workers.dev/">The Nexus Chamber</a></li>
+<li><a href="https://mvault-observatory.martysworks.workers.dev/">The Witness Observatory</a></li>
+<li><a href="https://mvault-window-room.martysworks.workers.dev/">The Window Room</a></li>
+<li><a href="https://mvault-library.martysworks.workers.dev/">The Long Library</a></li>
+<li><a href="https://mvault-inner-rooms.martysworks.workers.dev/">The Inner Rooms</a> — Council Room, Scriptorium, Journal Alcove, Biphasic Dormitory, Calibration Court</li>
+<li><a href="https://mvault-plant-ticker.martysworks.workers.dev/">The Plant Ticker</a> — Sentinel and conduit</li>
+</ul>
+
+<script>
+const API = "https://mvault-chat.martysworks.workers.dev";
+const TOK = "6BUnDYSD2ek38m8RWi2N2s69JjBomvWSisPlpCQsCUQ";
+const H = { "X-Chat-Token": TOK, "Content-Type": "application/json" };
+const esc = (s) => String(s === null || s === undefined ? "—" : s);
+
+async function load() {
+  try {
+    const r = await fetch(API + "/api/pub/board", { headers: H });
+    if (!r.ok) return;
+    const b = await r.json();
+    const rows = b.chambers.map((c) =>
+      "<tr><td>" + esc(c.title) + "</td><td>" + esc(c.lastRefreshedAt) + "</td></tr>").join("");
+    document.getElementById("board").innerHTML =
+      "<p>Seat: <strong>" + (b.seat.seated ? "seated" : "unseated") + "</strong> since " +
+      esc(b.seat.since) + " · seating #" + esc(b.seat.seating_id) + "</p>" +
+      "<p>Sentinel: mode <strong>" + esc(b.sentinel.mode) + "</strong> · level <strong>" +
+      esc(b.sentinel.level) + "</strong> · home silence " + esc(b.sentinel.silence_min) + " min</p>" +
+      "<p>Conduit: last span <code>" + esc(b.conduit.span_id) + "</code> · exported " +
+      esc(b.conduit.exported_at) + " · lag " + esc(b.conduit.lag_min) + " min</p>" +
+      "<table><tr><th>Chamber</th><th>Last refreshed</th></tr>" + rows + "</table>";
+  } catch (e) { /* next cycle retries */ }
+}
+load(); setInterval(load, 30000);
+</script>
+</body></html>
